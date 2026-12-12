@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "now-playing-clock",
   "name": "Now Playing Clock",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
@@ -91,16 +91,36 @@
       "description": "Supprime le fond : le texte flotte directement sur l'écran, avec une légère ombre pour rester lisible."
     },
     {
-      "key": "textSize",
+      "key": "lyricsEnabled",
+      "type": "boolean",
+      "title": "Paroles activées dans KS",
+      "default": false,
+      "group": "Taille du texte",
+      "description": "À aligner à la main sur Enable lyrics dans les réglages de KS (Media Player > Lyrics) : KS ne communique pas ce réglage aux plugins. Il choisit la taille utilisée ci-dessous."
+    },
+    {
+      "key": "sizeNoLyrics",
       "type": "number",
-      "title": "Taille du texte",
-      "default": 22,
+      "title": "Taille sans paroles",
+      "default": 48,
       "min": 12,
-      "max": 48,
+      "max": 72,
       "step": 2,
       "unit": "sp",
-      "group": "Style",
-      "description": "Taille commune à la date, l'heure et la batterie."
+      "group": "Taille du texte",
+      "description": "Taille du texte quand les paroles sont désactivées."
+    },
+    {
+      "key": "sizeLyrics",
+      "type": "number",
+      "title": "Taille avec paroles",
+      "default": 16,
+      "min": 12,
+      "max": 72,
+      "step": 2,
+      "unit": "sp",
+      "group": "Taille du texte",
+      "description": "Taille du texte quand les paroles sont activées."
     }
   ]
 }
