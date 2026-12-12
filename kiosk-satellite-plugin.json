@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "now-playing-clock",
   "name": "Now Playing Clock",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
   "entryClass": "me.jxl.kiosk.plugins.nowplayingclock.NowPlayingClockPlugin",
-  "description": "Affiche la date, l'heure et le niveau de batterie en haut de l'écran, centrés, par-dessus Now Playing.",
-  "author": "ton-pseudo-github",
+  "description": "Shows the date, time and battery level at the top of the screen, centered, over full-screen Now Playing.",
+  "author": "mrgrlscz",
   "license": "Apache-2.0",
   "capabilities": [
     "overlay",
@@ -18,109 +18,109 @@
     {
       "key": "displayMode",
       "type": "select",
-      "title": "Affichage",
-      "default": "Seulement pendant Now Playing",
+      "title": "Show the bar",
+      "default": "Only during Now Playing",
       "options": [
-        "Toujours",
-        "Seulement pendant Now Playing"
+        "Only during Now Playing",
+        "Always"
       ],
-      "group": "Affichage",
-      "description": "Quand afficher la barre."
+      "group": "Display",
+      "description": "When the date, time and battery bar is visible."
     },
     {
       "key": "showTime",
       "type": "boolean",
-      "title": "Afficher l'heure",
+      "title": "Show time",
       "default": true,
-      "group": "Heure",
-      "description": "Affiche l'heure dans la barre."
+      "group": "Time",
+      "description": "Show the time in the bar."
     },
     {
       "key": "use24h",
       "type": "boolean",
-      "title": "Format 24 h",
+      "title": "24-hour format",
       "default": true,
-      "group": "Heure",
+      "group": "Time",
       "visibleWhen": {
         "key": "showTime",
         "equals": true
       },
-      "description": "Désactive pour afficher l'heure en 12 h (AM/PM)."
+      "description": "Turn off for a 12-hour clock with AM/PM."
     },
     {
       "key": "showDate",
       "type": "boolean",
-      "title": "Afficher la date",
+      "title": "Show date",
       "default": false,
       "group": "Date",
-      "description": "Affiche la date avant l'heure."
+      "description": "Show the date before the time."
     },
     {
       "key": "dateFormat",
       "type": "select",
-      "title": "Format de la date",
-      "default": "Court",
+      "title": "Date format",
+      "default": "Short",
       "options": [
-        "Court",
+        "Short",
         "Long",
-        "Long avec année",
-        "Numérique",
-        "Numérique court"
+        "Long with year",
+        "Numeric",
+        "Numeric short"
       ],
       "group": "Date",
       "visibleWhen": {
         "key": "showDate",
         "equals": true
       },
-      "description": "Court : sam. 12 déc. - Long : samedi 12 décembre - Numérique : 12/12/2026 - Numérique court : 12/12."
+      "description": "Short: Sat 12 Dec. Long: Saturday 12 December. Numeric: 12/12/2026. Numeric short: 12/12. Day and month names follow the device language."
     },
     {
       "key": "showBattery",
       "type": "boolean",
-      "title": "Afficher la batterie",
+      "title": "Show battery level",
       "default": true,
-      "group": "Batterie",
-      "description": "Affiche le niveau de batterie après l'heure."
+      "group": "Battery",
+      "description": "Show the battery level after the time."
     },
     {
       "key": "floatingText",
       "type": "boolean",
-      "title": "Texte flottant",
+      "title": "Floating text",
       "default": false,
       "group": "Style",
-      "description": "Supprime le fond : le texte flotte directement sur l'écran, avec une légère ombre pour rester lisible."
+      "description": "Remove the background: the text floats over the screen with a light shadow to stay readable."
     },
     {
       "key": "lyricsEnabled",
       "type": "boolean",
-      "title": "Paroles activées dans KS",
+      "title": "Lyrics enabled in Kiosk Satellite",
       "default": false,
-      "group": "Taille du texte",
-      "description": "À aligner à la main sur Enable lyrics dans les réglages de KS (Media Player > Lyrics) : KS ne communique pas ce réglage aux plugins. Il choisit la taille utilisée ci-dessous."
+      "group": "Text size",
+      "description": "Keep this in line with Enable lyrics in Kiosk Satellite (Settings > Media Player > Lyrics). Kiosk Satellite does not tell plugins about that setting yet. It picks which of the two sizes below is used."
     },
     {
       "key": "sizeNoLyrics",
       "type": "number",
-      "title": "Taille sans paroles",
+      "title": "Text size without lyrics",
       "default": 48,
       "min": 12,
       "max": 72,
       "step": 2,
       "unit": "sp",
-      "group": "Taille du texte",
-      "description": "Taille du texte quand les paroles sont désactivées."
+      "group": "Text size",
+      "description": "Text size when lyrics are off."
     },
     {
       "key": "sizeLyrics",
       "type": "number",
-      "title": "Taille avec paroles",
+      "title": "Text size with lyrics",
       "default": 16,
       "min": 12,
       "max": 72,
       "step": 2,
       "unit": "sp",
-      "group": "Taille du texte",
-      "description": "Taille du texte quand les paroles sont activées."
+      "group": "Text size",
+      "description": "Text size when lyrics are on."
     }
   ]
 }
