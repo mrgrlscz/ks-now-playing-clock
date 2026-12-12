@@ -41,12 +41,15 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private volatile String dateFormat = "Court";
     private volatile boolean showBattery = true;
     private volatile boolean floating = false;
-    private volatile int textSize = 22;
+    private volatile boolean lyricsEnabled = false;
+    private volatile int sizeNoLyrics = 48;
+    private volatile int sizeLyrics = 16;
 
     // Detection de Now Playing
     private volatile boolean npAppearance = false;
     private volatile boolean npNavigation = false;
     private volatile String navView = "?";
+    private volatile String lyricsApi = "?";
 
     // La barre doit-elle etre visible en ce moment ? (l'affichage reste en place)
     private volatile boolean visibleWanted = true;
@@ -93,6 +96,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         subscribeSafely("navigation.view");
         readInitial("getScreensaverAppearance");
         readInitial("getNavigationView");
+        probeLyricsApi();
         refresh();
     }
 
@@ -103,7 +107,8 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         PluginHost h = host;
         if (h != null) {
             h.status("Reglages recus : affichage=" + settings.get("displayMode")
-                    + ", visible=" + visibleWanted, false);
+                    + ", visible=" + visibleWanted
+                    + ", taille=" + currentSize() + ", API paroles : " + lyricsApi, false);
         }
     }
 
@@ -162,6 +167,40 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         }
     }
 
+    /** Cherche dans l'API de KS une commande ou un evenement lie aux paroles. */
+    private void probeLyricsApi() {
+        final PluginHost h = host;
+        if (h == null) return;
+        try {
+            h.executeCommand("getHostApi", Collections.<String, Object>emptyMap(),
+                    new PluginHost.CommandCallback() {
+                        @Override
+                        public void onResult(boolean ok, Object data, String error) {
+                            if (!ok || !(data instanceof Map)) {
+                                lyricsApi = "lecture impossible";
+                                return;
+                            }
+                            StringBuilder sb = new StringBuilder();
+                            String[] keys = new String[] {"commands", "events"};
+                            for (String key : keys) {
+                                Object list = ((Map<?, ?>) data).get(key);
+                                if (list instanceof Iterable) {
+                                    for (Object item : (Iterable<?>) list) {
+                                        String s = String.valueOf(item);
+                                        if (s.toLowerCase(Locale.ROOT).contains("lyric")) {
+                                            sb.append(s).append(' ');
+                                        }
+                                    }
+                                }
+                            }
+                            lyricsApi = sb.length() > 0 ? sb.toString().trim() : "aucun";
+                        }
+                    });
+        } catch (Throwable t) {
+            lyricsApi = "erreur";
+        }
+    }
+
     private void applyState(String source, Map<?, ?> data) {
         if ("navigation".equals(source)) {
             Object view = data.get("view");
@@ -174,8 +213,20 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         if (h != null) {
             h.status("Now Playing : " + (npAppearance || npNavigation)
                     + " (appearance=" + npAppearance + ", vue=" + navView
-                    + ", evenement=" + data.get("time") + ")", false);
+                    + ", evenement=" + data.get("time") + ")"
+                    + ", API paroles : " + lyricsApi, false);
         }
+    }
+
+    private int readSize(Object value, int fallback) {
+        if (value instanceof Number) {
+            return Math.max(12, Math.min(72, ((Number) value).intValue()));
+        }
+        return fallback;
+    }
+
+    private int currentSize() {
+        return lyricsEnabled ? sizeLyrics : sizeNoLyrics;
     }
 
     private void applySettings(Map<String, Object> settings) {
@@ -187,10 +238,9 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         dateFormat = String.valueOf(settings.get("dateFormat"));
         showBattery = !Boolean.FALSE.equals(settings.get("showBattery"));
         floating = Boolean.TRUE.equals(settings.get("floatingText"));
-        Object size = settings.get("textSize");
-        if (size instanceof Number) {
-            textSize = Math.max(12, Math.min(48, ((Number) size).intValue()));
-        }
+        lyricsEnabled = Boolean.TRUE.equals(settings.get("lyricsEnabled"));
+        sizeNoLyrics = readSize(settings.get("sizeNoLyrics"), 48);
+        sizeLyrics = readSize(settings.get("sizeLyrics"), 16);
     }
 
     private synchronized void refresh() {
@@ -215,7 +265,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
                         row.setGravity(Gravity.CENTER);
 
                         TextView tv = new TextView(context);
-                        theme.styleText(tv, textSize, 500, "onSurface");
+                        theme.styleText(tv, currentSize(), 500, "onSurface");
                         row.addView(tv);
 
                         cardBg = theme.card();
@@ -253,7 +303,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     }
 
     private void applyStyle(LinearLayout root, TextView tv) {
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, currentSize());
         if (floating) {
             root.setBackground(null);
             root.setPadding(dp(4), dp(2), dp(4), dp(2));
