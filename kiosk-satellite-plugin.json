@@ -10,6 +10,7 @@
   "description": "Shows the date, time and battery level at the top of the screen, centered, over full-screen Now Playing.",
   "author": "mrgrlscz",
   "license": "Apache-2.0",
+  "icon": "icon.png",
   "capabilities": [
     "overlay",
     "host.read"
