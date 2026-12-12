@@ -247,4 +247,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
                 || status == BatteryManager.BATTERY_STATUS_FULL;
-        if (level < 0 || scale
+        if (level == -1 || scale == 0) {
+            battery.setText("");
+            return;
+        }
+        int pct = level * 100 / scale;
+        battery.setText(pct + "%" + (charging ? " (charge)" : ""));
+    }
+}
