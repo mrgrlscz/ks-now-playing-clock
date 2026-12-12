@@ -37,6 +37,9 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private volatile boolean npAppearance = false;
     private volatile boolean npNavigation = false;
     private volatile String navView = "?";
+
+    // Faut-il montrer la barre en ce moment ? (l'affichage reste en place)
+    private volatile boolean visibleWanted = true;
     private boolean shown = false;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -62,6 +65,19 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         }
     };
 
+    private final Runnable applyVisibility = new Runnable() {
+        @Override public void run() {
+            try {
+                View v = rootView;
+                if (v == null) return;
+                v.setVisibility(visibleWanted ? View.VISIBLE : View.INVISIBLE);
+                if (visibleWanted) update();
+            } catch (Throwable t) {
+                // Rien.
+            }
+        }
+    };
+
     @Override
     public void start(PluginHost host, Map<String, Object> settings) throws Exception {
         this.host = host;
@@ -80,13 +96,8 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         PluginHost h = host;
         if (h != null) {
             h.status("Reglages recus : affichage=" + settings.get("displayMode")
-                    + ", visible=" + shown, false);
+                    + ", visible=" + visibleWanted, false);
         }
-        main.post(new Runnable() {
-            @Override public void run() {
-                try { update(); } catch (Throwable t) { }
-            }
-        });
     }
 
     @Override
@@ -101,6 +112,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
             refresh();
         } else if ("ks.navigation.view".equals(event)) {
             applyState("navigation", payload);
+            refresh();
+        } else if ("overlay.closed".equals(event)) {
+            synchronized (this) {
+                shown = false;
+            }
             refresh();
         }
     }
@@ -155,7 +171,8 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         PluginHost h = host;
         if (h != null) {
             h.status("Now Playing : " + (npAppearance || npNavigation)
-                    + " (appearance=" + npAppearance + ", vue=" + navView + ")", false);
+                    + " (appearance=" + npAppearance + ", vue=" + navView
+                    + ", evenement=" + data.get("time") + ")", false);
         }
     }
 
@@ -168,62 +185,74 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private synchronized void refresh() {
         PluginHost h = host;
         if (h == null) return;
-        boolean want = !onlyNowPlaying || npAppearance || npNavigation;
-        if (want && !shown) {
-            h.showOverlay(KEY,
-                    OverlaySpec.at(OverlaySpec.TOP).inset(8).onTop(true).touchable(false),
-                    new OverlayFactory() {
-                        @Override
-                        public View create(Context context, KsTheme theme) {
-                            LinearLayout row = new LinearLayout(context);
-                            row.setOrientation(LinearLayout.HORIZONTAL);
-                            row.setGravity(Gravity.CENTER_VERTICAL);
-                            row.setBackground(theme.card());
-                            row.setPadding(theme.px(20), theme.px(8), theme.px(20), theme.px(8));
-
-                            TextView clock = new TextView(context);
-                            theme.styleText(clock, 22, 600, "onSurface");
-
-                            TextView battery = new TextView(context);
-                            theme.styleText(battery, 18, 500, "onSurfaceVariant");
-                            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                                    LinearLayout.LayoutParams.WRAP_CONTENT);
-                            lp.leftMargin = theme.px(16);
-
-                            row.addView(clock);
-                            row.addView(battery, lp);
-
-                            rootView = row;
-                            clockView = clock;
-                            batteryView = battery;
-                            appContext = context.getApplicationContext();
-
-                            main.removeCallbacks(tick);
-                            main.post(tick);
-                            return row;
-                        }
-
-                        @Override
-                        public void onDestroy(View view) {
-                            if (view == rootView) {
-                                main.removeCallbacks(tick);
-                                rootView = null;
-                                clockView = null;
-                                batteryView = null;
-                            }
-                        }
-                    });
+        visibleWanted = !onlyNowPlaying || npAppearance || npNavigation;
+        if (!shown) {
+            showBar(h);
             shown = true;
-        } else if (!want && shown) {
-            h.hideOverlay(KEY);
-            shown = false;
         }
+        main.post(applyVisibility);
+    }
+
+    private void showBar(PluginHost h) {
+        h.showOverlay(KEY,
+                OverlaySpec.at(OverlaySpec.TOP).inset(8).onTop(true).touchable(false)
+                        .closeOnBack(false),
+                new OverlayFactory() {
+                    @Override
+                    public View create(Context context, KsTheme theme) {
+                        LinearLayout row = new LinearLayout(context);
+                        row.setOrientation(LinearLayout.HORIZONTAL);
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        row.setBackground(theme.card());
+                        row.setPadding(theme.px(20), theme.px(8), theme.px(20), theme.px(8));
+
+                        TextView clock = new TextView(context);
+                        theme.styleText(clock, 22, 600, "onSurface");
+
+                        TextView battery = new TextView(context);
+                        theme.styleText(battery, 18, 500, "onSurfaceVariant");
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT);
+                        lp.leftMargin = theme.px(16);
+
+                        row.addView(clock);
+                        row.addView(battery, lp);
+
+                        rootView = row;
+                        clockView = clock;
+                        batteryView = battery;
+                        appContext = context.getApplicationContext();
+
+                        // Le texte est rempli AVANT que KS mesure l'affichage.
+                        try {
+                            update();
+                        } catch (Throwable t) {
+                            // Rien.
+                        }
+                        row.setVisibility(visibleWanted ? View.VISIBLE : View.INVISIBLE);
+
+                        main.removeCallbacks(tick);
+                        main.postDelayed(tick, 1000);
+                        return row;
+                    }
+
+                    @Override
+                    public void onDestroy(View view) {
+                        if (view == rootView) {
+                            main.removeCallbacks(tick);
+                            rootView = null;
+                            clockView = null;
+                            batteryView = null;
+                        }
+                    }
+                });
     }
 
     private void update() {
         TextView clock = clockView;
         TextView battery = batteryView;
+        View root = rootView;
         if (clock == null || battery == null) return;
 
         String pattern = use24h ? "HH:mm" : "h:mm a";
@@ -231,27 +260,25 @@ public class NowPlayingClockPlugin implements KioskPlugin {
 
         if (!showBattery) {
             battery.setVisibility(View.GONE);
-            return;
+        } else {
+            battery.setVisibility(View.VISIBLE);
+            battery.setText(batteryText());
         }
-        battery.setVisibility(View.VISIBLE);
+        if (root != null) root.requestLayout();
+    }
 
+    private String batteryText() {
         Intent i = appContext == null ? null
                 : appContext.registerReceiver(null,
                         new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (i == null) {
-            battery.setText("");
-            return;
-        }
+        if (i == null) return "";
         int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
         int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
         int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
                 || status == BatteryManager.BATTERY_STATUS_FULL;
-        if (level == -1 || scale == 0) {
-            battery.setText("");
-            return;
-        }
+        if (level == -1 || scale == 0) return "";
         int pct = level * 100 / scale;
-        battery.setText(pct + "%" + (charging ? " (charge)" : ""));
+        return pct + "%" + (charging ? " (charge)" : "");
     }
 }
