@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: Apache-2.0
+package me.jxl.kiosk.plugins.nowplayingclock;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.Map;
+
+import me.jxl.kiosk.plugins.KioskPlugin;
+import me.jxl.kiosk.plugins.KsTheme;
+import me.jxl.kiosk.plugins.OverlayFactory;
+import me.jxl.kiosk.plugins.OverlaySpec;
+import me.jxl.kiosk.plugins.PluginHost;
+
+/** Affiche l'heure et le niveau de batterie en haut de l'écran, centrés. */
+public class NowPlayingClockPlugin implements KioskPlugin {
+    private static final String KEY = "bar";
+
+    private volatile PluginHost host;
+    private volatile boolean use24h = true;
+    private volatile boolean showBattery = true;
+    private volatile boolean onlyNowPlaying = false;
+    private volatile boolean nowPlaying = false;
+    private boolean shown = false;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    // Utilisés uniquement sur le thread principal d'Android.
+    private View rootView;
+    private TextView clockView;
+    private TextView batteryView;
+    private Context appContext;
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            try {
+                update();
+            } catch (Throwable t) {
+                // On ne laisse jamais une erreur sortir d'ici.
+            }
+            if (clockView != null) {
+                long now = System.currentTimeMillis();
+                long delay = 60000 - (now % 60000) + 50;
+                main.postDelayed(this, delay);
+            }
+        }
+    };
+
+    @Override
+    public void start(PluginHost host, Map<String, Object> settings) throws Exception {
+        this.host = host;
+        applySettings(settings);
+        try {
+            host.subscribe("screensaver.view");
+        } catch (Throwable t) {
+            host.log("Abonnement screensaver.view impossible : " + t);
+        }
+        refresh();
+    }
+
+    @Override
+    public void configure(Map<String, Object> settings) throws Exception {
+        applySettings(settings);
+        refresh();
+        main.post(new Runnable() {
+            @Override public void run() {
+                try { update(); } catch (Throwable t) { }
+            }
+        });
+    }
+
+    @Override
+    public void execute(String command, Map<String, Object> arguments) throws Exception {
+        // Aucune commande pour l'instant.
+    }
+
+    @Override
+    public void onEvent(String event, Map<String, Object> payload) throws Exception {
+        if ("ks.screensaver.view".equals(event)) {
+            Object view = payload.get("view");
+            nowPlaying = "now_playing".equals(view)
+                    || Boolean.TRUE.equals(payload.get("nowPlaying"));
+            PluginHost h = host;
+            if (h != null) {
+                h.status("Vue en cours : " + view, false);
+            }
+            refresh();
+        }
+    }
+
+    @Override
+    public void stop() throws Exception {
+        main.removeCallbacks(tick);
+        synchronized (this) {
+            shown = false;
+        }
+    }
+
+    private void applySettings(Map<String, Object> settings) {
+        use24h = !Boolean.FALSE.equals(settings.get("use24h"));
+        showBattery = !Boolean.FALSE.equals(settings.get("showBattery"));
+        onlyNowPlaying = "Seulement pendant Now Playing".equals(settings.get("displayMode"));
+    }
+
+    private synchronized void refresh() {
+        PluginHost h = host;
+        if (h == null) return;
+        boolean want = !onlyNowPlaying || nowPlaying;
+        if (want && !shown) {
+            h.showOverlay(KEY,
+                    OverlaySpec.at(OverlaySpec.TOP).inset(8).onTop(true).touchable(false),
+                    new OverlayFactory() {
+                        @Override
+                        public View create(Context context, KsTheme theme) {
+                            LinearLayout row = new LinearLayout(context);
+                            row.setOrientation(LinearLayout.HORIZONTAL);
+                            row.setGravity(Gravity.CENTER_VERTICAL);
+                            row.setBackground(theme.card());
+                            row.setPadding(theme.px(20), theme.px(8), theme.px(20), theme.px(8));
+
+                            TextView clock = new TextView(context);
+                            theme.styleText(clock, 22, 600, "onSurface");
+
+                            TextView battery = new TextView(context);
+                            theme.styleText(battery, 18, 500, "onSurfaceVariant");
+                            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                                    LinearLayout.LayoutParams.WRAP_CONTENT);
+                            lp.leftMargin = theme.px(16);
+
+                            row.addView(clock);
+                            row.addView(battery, lp);
+
+                            rootView = row;
+                            clockView = clock;
+                            batteryView = battery;
+                            appContext = context.getApplicationContext();
+
+                            main.removeCallbacks(tick);
+                            main.post(tick);
+                            return row;
+                        }
+
+                        @Override
+                        public void onDestroy(View view) {
+                            if (view == rootView) {
+                                main.removeCallbacks(tick);
+                                rootView = null;
+                                clockView = null;
+                                batteryView = null;
+                            }
+                        }
+                    });
+            shown = true;
+        } else if (!want && shown) {
+            h.hideOverlay(KEY);
+            shown = false;
+        }
+    }
+
+    private void update() {
+        TextView clock = clockView;
+        TextView battery = batteryView;
+        if (clock == null || battery == null) return;
+
+        String pattern = use24h ? "HH:mm" : "h:mm a";
+        clock.setText(new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date()));
+
+        if (!showBattery) {
+            battery.setVisibility(View.GONE);
+            return;
+        }
+        battery.setVisibility(View.VISIBLE);
+
+        Intent i = appContext == null ? null
+                : appContext.registerReceiver(null,
+                        new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (i == null) {
+            battery.setText("");
+            return;
+        }
+        int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                || status == BatteryManager.BATTERY_STATUS_FULL;
+        if (level < 0 || scale <= 0) {
+            battery.setText("");
+            return;
+        }
+        int pct = level * 100 / scale;
+        battery.setText(pct + "%" + (charging ? " (charge)" : ""));
+    }
+}
