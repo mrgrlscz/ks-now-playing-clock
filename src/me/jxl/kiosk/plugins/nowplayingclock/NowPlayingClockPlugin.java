@@ -26,38 +26,36 @@ import me.jxl.kiosk.plugins.OverlayFactory;
 import me.jxl.kiosk.plugins.OverlaySpec;
 import me.jxl.kiosk.plugins.PluginHost;
 
-/** Affiche la date, l'heure et la batterie en haut de l'ecran, centrees. */
+/** Shows the date, time and battery level at the top of the screen, centered. */
 public class NowPlayingClockPlugin implements KioskPlugin {
     private static final String KEY = "bar";
     private static final String SEP = "  \u00b7  ";
 
     private volatile PluginHost host;
 
-    // Reglages
+    // Settings
     private volatile boolean onlyNowPlaying = true;
     private volatile boolean showTime = true;
     private volatile boolean use24h = true;
     private volatile boolean showDate = false;
-    private volatile String dateFormat = "Court";
+    private volatile String dateFormat = "Short";
     private volatile boolean showBattery = true;
     private volatile boolean floating = false;
     private volatile boolean lyricsEnabled = false;
     private volatile int sizeNoLyrics = 48;
     private volatile int sizeLyrics = 16;
 
-    // Detection de Now Playing
+    // Now Playing detection
     private volatile boolean npAppearance = false;
     private volatile boolean npNavigation = false;
-    private volatile String navView = "?";
-    private volatile String lyricsApi = "?";
 
-    // La barre doit-elle etre visible en ce moment ? (l'affichage reste en place)
+    // Should the bar be visible right now? (the overlay itself stays in place)
     private volatile boolean visibleWanted = true;
     private boolean shown = false;
 
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    // Utilises uniquement sur le thread principal d'Android.
+    // Used on the Android main thread only.
     private LinearLayout rootView;
     private TextView textView;
     private Drawable cardBg;
@@ -68,7 +66,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
             try {
                 update();
             } catch (Throwable t) {
-                // On ne laisse jamais une erreur sortir d'ici.
+                // Never let an error escape from here.
             }
             if (textView != null) {
                 long now = System.currentTimeMillis();
@@ -83,7 +81,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
             try {
                 update();
             } catch (Throwable t) {
-                // Rien.
+                // Nothing to do.
             }
         }
     };
@@ -96,7 +94,6 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         subscribeSafely("navigation.view");
         readInitial("getScreensaverAppearance");
         readInitial("getNavigationView");
-        probeLyricsApi();
         refresh();
     }
 
@@ -104,17 +101,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     public void configure(Map<String, Object> settings) throws Exception {
         applySettings(settings);
         refresh();
-        PluginHost h = host;
-        if (h != null) {
-            h.status("Reglages recus : affichage=" + settings.get("displayMode")
-                    + ", visible=" + visibleWanted
-                    + ", taille=" + currentSize() + ", API paroles : " + lyricsApi, false);
-        }
     }
 
     @Override
     public void execute(String command, Map<String, Object> arguments) throws Exception {
-        // Aucune commande pour l'instant.
+        // No commands.
     }
 
     @Override
@@ -142,7 +133,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         try {
             h.subscribe(name);
         } catch (Throwable t) {
-            h.log("Abonnement impossible a " + name + " : " + t);
+            h.log("Could not subscribe to " + name + ": " + t);
         }
     }
 
@@ -163,58 +154,15 @@ public class NowPlayingClockPlugin implements KioskPlugin {
                         }
                     });
         } catch (Throwable t) {
-            h.log("Lecture impossible de " + command + " : " + t);
-        }
-    }
-
-    /** Cherche dans l'API de KS une commande ou un evenement lie aux paroles. */
-    private void probeLyricsApi() {
-        final PluginHost h = host;
-        if (h == null) return;
-        try {
-            h.executeCommand("getHostApi", Collections.<String, Object>emptyMap(),
-                    new PluginHost.CommandCallback() {
-                        @Override
-                        public void onResult(boolean ok, Object data, String error) {
-                            if (!ok || !(data instanceof Map)) {
-                                lyricsApi = "lecture impossible";
-                                return;
-                            }
-                            StringBuilder sb = new StringBuilder();
-                            String[] keys = new String[] {"commands", "events"};
-                            for (String key : keys) {
-                                Object list = ((Map<?, ?>) data).get(key);
-                                if (list instanceof Iterable) {
-                                    for (Object item : (Iterable<?>) list) {
-                                        String s = String.valueOf(item);
-                                        if (s.toLowerCase(Locale.ROOT).contains("lyric")) {
-                                            sb.append(s).append(' ');
-                                        }
-                                    }
-                                }
-                            }
-                            lyricsApi = sb.length() > 0 ? sb.toString().trim() : "aucun";
-                        }
-                    });
-        } catch (Throwable t) {
-            lyricsApi = "erreur";
+            h.log("Could not read " + command + ": " + t);
         }
     }
 
     private void applyState(String source, Map<?, ?> data) {
         if ("navigation".equals(source)) {
-            Object view = data.get("view");
-            navView = String.valueOf(view);
-            npNavigation = "now_playing".equals(view);
+            npNavigation = "now_playing".equals(data.get("view"));
         } else {
             npAppearance = Boolean.TRUE.equals(data.get("nowPlaying"));
-        }
-        PluginHost h = host;
-        if (h != null) {
-            h.status("Now Playing : " + (npAppearance || npNavigation)
-                    + " (appearance=" + npAppearance + ", vue=" + navView
-                    + ", evenement=" + data.get("time") + ")"
-                    + ", API paroles : " + lyricsApi, false);
         }
     }
 
@@ -230,8 +178,8 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     }
 
     private void applySettings(Map<String, Object> settings) {
-        onlyNowPlaying = "Seulement pendant Now Playing".equals(settings.get("displayMode"))
-                || settings.get("displayMode") == null;
+        Object mode = settings.get("displayMode");
+        onlyNowPlaying = mode == null || "Only during Now Playing".equals(mode);
         showTime = !Boolean.FALSE.equals(settings.get("showTime"));
         use24h = !Boolean.FALSE.equals(settings.get("use24h"));
         showDate = Boolean.TRUE.equals(settings.get("showDate"));
@@ -273,11 +221,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
                         textView = tv;
                         appContext = context.getApplicationContext();
 
-                        // Le texte est rempli AVANT que KS mesure l'affichage.
+                        // Fill in the text BEFORE Kiosk Satellite measures the overlay.
                         try {
                             update();
                         } catch (Throwable t) {
-                            // Rien.
+                            // Nothing to do.
                         }
 
                         main.removeCallbacks(tick);
@@ -317,10 +265,10 @@ public class NowPlayingClockPlugin implements KioskPlugin {
 
     private String datePattern() {
         String f = dateFormat;
-        if (f.startsWith("Long avec")) return "EEEE d MMMM yyyy";
+        if (f.startsWith("Long with")) return "EEEE d MMMM yyyy";
         if (f.startsWith("Long")) return "EEEE d MMMM";
-        if (f.startsWith("Num") && f.endsWith("court")) return "dd/MM";
-        if (f.startsWith("Num")) return "dd/MM/yyyy";
+        if (f.startsWith("Numeric") && f.endsWith("short")) return "dd/MM";
+        if (f.startsWith("Numeric")) return "dd/MM/yyyy";
         return "EEE d MMM";
     }
 
@@ -370,6 +318,6 @@ public class NowPlayingClockPlugin implements KioskPlugin {
                 || status == BatteryManager.BATTERY_STATUS_FULL;
         if (level == -1 || scale == 0) return "";
         int pct = level * 100 / scale;
-        return pct + "%" + (charging ? " (charge)" : "");
+        return pct + "%" + (charging ? " (charging)" : "");
     }
 }
