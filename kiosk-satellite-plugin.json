@@ -2,13 +2,13 @@
   "schemaVersion": 1,
   "id": "now-playing-clock",
   "name": "Now Playing Clock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.14",
   "entryClass": "me.jxl.kiosk.plugins.nowplayingclock.NowPlayingClockPlugin",
-  "description": "Affiche l'heure et le niveau de batterie en haut de l'écran, centrés, par-dessus Now Playing.",
-  "author": "mrgrlscz",
+  "description": "Affiche la date, l'heure et le niveau de batterie en haut de l'écran, centrés, par-dessus Now Playing.",
+  "author": "ton-pseudo-github",
   "license": "Apache-2.0",
   "capabilities": [
     "overlay",
@@ -19,29 +19,88 @@
       "key": "displayMode",
       "type": "select",
       "title": "Affichage",
-      "default": "Toujours",
+      "default": "Seulement pendant Now Playing",
       "options": [
         "Toujours",
         "Seulement pendant Now Playing"
       ],
-      "group": "Horloge",
-      "description": "Quand afficher l'horloge et la batterie."
+      "group": "Affichage",
+      "description": "Quand afficher la barre."
+    },
+    {
+      "key": "showTime",
+      "type": "boolean",
+      "title": "Afficher l'heure",
+      "default": true,
+      "group": "Heure",
+      "description": "Affiche l'heure dans la barre."
     },
     {
       "key": "use24h",
       "type": "boolean",
       "title": "Format 24 h",
       "default": true,
-      "group": "Horloge",
+      "group": "Heure",
+      "visibleWhen": {
+        "key": "showTime",
+        "equals": true
+      },
       "description": "Désactive pour afficher l'heure en 12 h (AM/PM)."
+    },
+    {
+      "key": "showDate",
+      "type": "boolean",
+      "title": "Afficher la date",
+      "default": false,
+      "group": "Date",
+      "description": "Affiche la date avant l'heure."
+    },
+    {
+      "key": "dateFormat",
+      "type": "select",
+      "title": "Format de la date",
+      "default": "Court",
+      "options": [
+        "Court",
+        "Long",
+        "Long avec année",
+        "Numérique",
+        "Numérique court"
+      ],
+      "group": "Date",
+      "visibleWhen": {
+        "key": "showDate",
+        "equals": true
+      },
+      "description": "Court : sam. 12 déc. - Long : samedi 12 décembre - Numérique : 12/12/2026 - Numérique court : 12/12."
     },
     {
       "key": "showBattery",
       "type": "boolean",
       "title": "Afficher la batterie",
       "default": true,
-      "group": "Horloge",
-      "description": "Affiche le niveau de batterie à côté de l'heure."
+      "group": "Batterie",
+      "description": "Affiche le niveau de batterie après l'heure."
+    },
+    {
+      "key": "floatingText",
+      "type": "boolean",
+      "title": "Texte flottant",
+      "default": false,
+      "group": "Style",
+      "description": "Supprime le fond : le texte flotte directement sur l'écran, avec une légère ombre pour rester lisible."
+    },
+    {
+      "key": "textSize",
+      "type": "number",
+      "title": "Taille du texte",
+      "default": 22,
+      "min": 12,
+      "max": 48,
+      "step": 2,
+      "unit": "sp",
+      "group": "Style",
+      "description": "Taille commune à la date, l'heure et la batterie."
     }
   ]
 }
