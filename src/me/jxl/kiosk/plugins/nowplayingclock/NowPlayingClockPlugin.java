@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
@@ -31,7 +32,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private volatile boolean use24h = true;
     private volatile boolean showBattery = true;
     private volatile boolean onlyNowPlaying = false;
-    private volatile boolean nowPlaying = false;
+
+    // Détection de Now Playing
+    private volatile boolean npAppearance = false;
+    private volatile boolean npNavigation = false;
+    private volatile String navView = "?";
     private boolean shown = false;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -61,11 +66,10 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     public void start(PluginHost host, Map<String, Object> settings) throws Exception {
         this.host = host;
         applySettings(settings);
-        try {
-            host.subscribe("screensaver.view");
-        } catch (Throwable t) {
-            host.log("Abonnement screensaver.view impossible : " + t);
-        }
+        subscribeSafely("screensaver.appearance");
+        subscribeSafely("navigation.view");
+        readInitial("getScreensaverAppearance");
+        readInitial("getNavigationView");
         refresh();
     }
 
@@ -73,6 +77,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     public void configure(Map<String, Object> settings) throws Exception {
         applySettings(settings);
         refresh();
+        PluginHost h = host;
+        if (h != null) {
+            h.status("Reglages recus : affichage=" + settings.get("displayMode")
+                    + ", visible=" + shown, false);
+        }
         main.post(new Runnable() {
             @Override public void run() {
                 try { update(); } catch (Throwable t) { }
@@ -87,14 +96,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
 
     @Override
     public void onEvent(String event, Map<String, Object> payload) throws Exception {
-        if ("ks.screensaver.view".equals(event)) {
-            Object view = payload.get("view");
-            nowPlaying = "now_playing".equals(view)
-                    || Boolean.TRUE.equals(payload.get("nowPlaying"));
-            PluginHost h = host;
-            if (h != null) {
-                h.status("Vue en cours : " + view, false);
-            }
+        if ("ks.screensaver.appearance".equals(event)) {
+            applyState("appearance", payload);
+            refresh();
+        } else if ("ks.navigation.view".equals(event)) {
+            applyState("navigation", payload);
             refresh();
         }
     }
@@ -107,6 +113,52 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         }
     }
 
+    private void subscribeSafely(String name) {
+        PluginHost h = host;
+        if (h == null) return;
+        try {
+            h.subscribe(name);
+        } catch (Throwable t) {
+            h.log("Abonnement impossible a " + name + " : " + t);
+        }
+    }
+
+    private void readInitial(final String command) {
+        final PluginHost h = host;
+        if (h == null) return;
+        try {
+            h.executeCommand(command, Collections.<String, Object>emptyMap(),
+                    new PluginHost.CommandCallback() {
+                        @Override
+                        public void onResult(boolean ok, Object data, String error) {
+                            if (ok && data instanceof Map) {
+                                String source = "getNavigationView".equals(command)
+                                        ? "navigation" : "appearance";
+                                applyState(source, (Map<?, ?>) data);
+                                refresh();
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            h.log("Lecture impossible de " + command + " : " + t);
+        }
+    }
+
+    private void applyState(String source, Map<?, ?> data) {
+        if ("navigation".equals(source)) {
+            Object view = data.get("view");
+            navView = String.valueOf(view);
+            npNavigation = "now_playing".equals(view);
+        } else {
+            npAppearance = Boolean.TRUE.equals(data.get("nowPlaying"));
+        }
+        PluginHost h = host;
+        if (h != null) {
+            h.status("Now Playing : " + (npAppearance || npNavigation)
+                    + " (appearance=" + npAppearance + ", vue=" + navView + ")", false);
+        }
+    }
+
     private void applySettings(Map<String, Object> settings) {
         use24h = !Boolean.FALSE.equals(settings.get("use24h"));
         showBattery = !Boolean.FALSE.equals(settings.get("showBattery"));
@@ -116,7 +168,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private synchronized void refresh() {
         PluginHost h = host;
         if (h == null) return;
-        boolean want = !onlyNowPlaying || nowPlaying;
+        boolean want = !onlyNowPlaying || npAppearance || npNavigation;
         if (want && !shown) {
             h.showOverlay(KEY,
                     OverlaySpec.at(OverlaySpec.TOP).inset(8).onTop(true).touchable(false),
@@ -195,11 +247,4 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
                 || status == BatteryManager.BATTERY_STATUS_FULL;
-        if (level < 0 || scale <= 0) {
-            battery.setText("");
-            return;
-        }
-        int pct = level * 100 / scale;
-        battery.setText(pct + "%" + (charging ? " (charge)" : ""));
-    }
-}
+        if (level < 0 || scale
