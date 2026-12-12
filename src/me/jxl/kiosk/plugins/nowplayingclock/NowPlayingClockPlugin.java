@@ -4,9 +4,11 @@ package me.jxl.kiosk.plugins.nowplayingclock;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.drawable.Drawable;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -24,30 +26,38 @@ import me.jxl.kiosk.plugins.OverlayFactory;
 import me.jxl.kiosk.plugins.OverlaySpec;
 import me.jxl.kiosk.plugins.PluginHost;
 
-/** Affiche l'heure et le niveau de batterie en haut de l'écran, centrés. */
+/** Affiche la date, l'heure et la batterie en haut de l'ecran, centrees. */
 public class NowPlayingClockPlugin implements KioskPlugin {
     private static final String KEY = "bar";
+    private static final String SEP = "  \u00b7  ";
 
     private volatile PluginHost host;
-    private volatile boolean use24h = true;
-    private volatile boolean showBattery = true;
-    private volatile boolean onlyNowPlaying = false;
 
-    // Détection de Now Playing
+    // Reglages
+    private volatile boolean onlyNowPlaying = true;
+    private volatile boolean showTime = true;
+    private volatile boolean use24h = true;
+    private volatile boolean showDate = false;
+    private volatile String dateFormat = "Court";
+    private volatile boolean showBattery = true;
+    private volatile boolean floating = false;
+    private volatile int textSize = 22;
+
+    // Detection de Now Playing
     private volatile boolean npAppearance = false;
     private volatile boolean npNavigation = false;
     private volatile String navView = "?";
 
-    // Faut-il montrer la barre en ce moment ? (l'affichage reste en place)
+    // La barre doit-elle etre visible en ce moment ? (l'affichage reste en place)
     private volatile boolean visibleWanted = true;
     private boolean shown = false;
 
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    // Utilisés uniquement sur le thread principal d'Android.
-    private View rootView;
-    private TextView clockView;
-    private TextView batteryView;
+    // Utilises uniquement sur le thread principal d'Android.
+    private LinearLayout rootView;
+    private TextView textView;
+    private Drawable cardBg;
     private Context appContext;
 
     private final Runnable tick = new Runnable() {
@@ -57,7 +67,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
             } catch (Throwable t) {
                 // On ne laisse jamais une erreur sortir d'ici.
             }
-            if (clockView != null) {
+            if (textView != null) {
                 long now = System.currentTimeMillis();
                 long delay = 60000 - (now % 60000) + 50;
                 main.postDelayed(this, delay);
@@ -65,13 +75,10 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         }
     };
 
-    private final Runnable applyVisibility = new Runnable() {
+    private final Runnable applyNow = new Runnable() {
         @Override public void run() {
             try {
-                View v = rootView;
-                if (v == null) return;
-                v.setVisibility(visibleWanted ? View.VISIBLE : View.INVISIBLE);
-                if (visibleWanted) update();
+                update();
             } catch (Throwable t) {
                 // Rien.
             }
@@ -112,11 +119,6 @@ public class NowPlayingClockPlugin implements KioskPlugin {
             refresh();
         } else if ("ks.navigation.view".equals(event)) {
             applyState("navigation", payload);
-            refresh();
-        } else if ("overlay.closed".equals(event)) {
-            synchronized (this) {
-                shown = false;
-            }
             refresh();
         }
     }
@@ -177,9 +179,18 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     }
 
     private void applySettings(Map<String, Object> settings) {
+        onlyNowPlaying = "Seulement pendant Now Playing".equals(settings.get("displayMode"))
+                || settings.get("displayMode") == null;
+        showTime = !Boolean.FALSE.equals(settings.get("showTime"));
         use24h = !Boolean.FALSE.equals(settings.get("use24h"));
+        showDate = Boolean.TRUE.equals(settings.get("showDate"));
+        dateFormat = String.valueOf(settings.get("dateFormat"));
         showBattery = !Boolean.FALSE.equals(settings.get("showBattery"));
-        onlyNowPlaying = "Seulement pendant Now Playing".equals(settings.get("displayMode"));
+        floating = Boolean.TRUE.equals(settings.get("floatingText"));
+        Object size = settings.get("textSize");
+        if (size instanceof Number) {
+            textSize = Math.max(12, Math.min(48, ((Number) size).intValue()));
+        }
     }
 
     private synchronized void refresh() {
@@ -190,38 +201,26 @@ public class NowPlayingClockPlugin implements KioskPlugin {
             showBar(h);
             shown = true;
         }
-        main.post(applyVisibility);
+        main.post(applyNow);
     }
 
     private void showBar(PluginHost h) {
         h.showOverlay(KEY,
-                OverlaySpec.at(OverlaySpec.TOP).inset(8).onTop(true).touchable(false)
-                        .closeOnBack(false),
+                OverlaySpec.at(OverlaySpec.TOP).inset(8).onTop(true).touchable(false),
                 new OverlayFactory() {
                     @Override
                     public View create(Context context, KsTheme theme) {
                         LinearLayout row = new LinearLayout(context);
                         row.setOrientation(LinearLayout.HORIZONTAL);
-                        row.setGravity(Gravity.CENTER_VERTICAL);
-                        row.setBackground(theme.card());
-                        row.setPadding(theme.px(20), theme.px(8), theme.px(20), theme.px(8));
+                        row.setGravity(Gravity.CENTER);
 
-                        TextView clock = new TextView(context);
-                        theme.styleText(clock, 22, 600, "onSurface");
+                        TextView tv = new TextView(context);
+                        theme.styleText(tv, textSize, 500, "onSurface");
+                        row.addView(tv);
 
-                        TextView battery = new TextView(context);
-                        theme.styleText(battery, 18, 500, "onSurfaceVariant");
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                                LinearLayout.LayoutParams.WRAP_CONTENT,
-                                LinearLayout.LayoutParams.WRAP_CONTENT);
-                        lp.leftMargin = theme.px(16);
-
-                        row.addView(clock);
-                        row.addView(battery, lp);
-
+                        cardBg = theme.card();
                         rootView = row;
-                        clockView = clock;
-                        batteryView = battery;
+                        textView = tv;
                         appContext = context.getApplicationContext();
 
                         // Le texte est rempli AVANT que KS mesure l'affichage.
@@ -230,7 +229,6 @@ public class NowPlayingClockPlugin implements KioskPlugin {
                         } catch (Throwable t) {
                             // Rien.
                         }
-                        row.setVisibility(visibleWanted ? View.VISIBLE : View.INVISIBLE);
 
                         main.removeCallbacks(tick);
                         main.postDelayed(tick, 1000);
@@ -242,29 +240,72 @@ public class NowPlayingClockPlugin implements KioskPlugin {
                         if (view == rootView) {
                             main.removeCallbacks(tick);
                             rootView = null;
-                            clockView = null;
-                            batteryView = null;
+                            textView = null;
                         }
                     }
                 });
     }
 
-    private void update() {
-        TextView clock = clockView;
-        TextView battery = batteryView;
-        View root = rootView;
-        if (clock == null || battery == null) return;
+    private int dp(int value) {
+        float density = appContext == null ? 1f
+                : appContext.getResources().getDisplayMetrics().density;
+        return Math.round(value * density);
+    }
 
-        String pattern = use24h ? "HH:mm" : "h:mm a";
-        clock.setText(new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date()));
-
-        if (!showBattery) {
-            battery.setVisibility(View.GONE);
+    private void applyStyle(LinearLayout root, TextView tv) {
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSize);
+        if (floating) {
+            root.setBackground(null);
+            root.setPadding(dp(4), dp(2), dp(4), dp(2));
+            tv.setShadowLayer(dp(3), 0f, dp(1), 0xB3000000);
         } else {
-            battery.setVisibility(View.VISIBLE);
-            battery.setText(batteryText());
+            root.setBackground(cardBg);
+            root.setPadding(dp(20), dp(8), dp(20), dp(8));
+            tv.setShadowLayer(0f, 0f, 0f, 0);
         }
-        if (root != null) root.requestLayout();
+    }
+
+    private String datePattern() {
+        String f = dateFormat;
+        if (f.startsWith("Long avec")) return "EEEE d MMMM yyyy";
+        if (f.startsWith("Long")) return "EEEE d MMMM";
+        if (f.startsWith("Num") && f.endsWith("court")) return "dd/MM";
+        if (f.startsWith("Num")) return "dd/MM/yyyy";
+        return "EEE d MMM";
+    }
+
+    private void appendSep(StringBuilder sb) {
+        if (sb.length() > 0) sb.append(SEP);
+    }
+
+    private void update() {
+        LinearLayout root = rootView;
+        TextView tv = textView;
+        if (root == null || tv == null) return;
+
+        Date now = new Date();
+        StringBuilder sb = new StringBuilder();
+        if (showDate) {
+            sb.append(new SimpleDateFormat(datePattern(), Locale.getDefault()).format(now));
+        }
+        if (showTime) {
+            appendSep(sb);
+            String pattern = use24h ? "HH:mm" : "h:mm a";
+            sb.append(new SimpleDateFormat(pattern, Locale.getDefault()).format(now));
+        }
+        if (showBattery) {
+            String b = batteryText();
+            if (b.length() > 0) {
+                appendSep(sb);
+                sb.append(b);
+            }
+        }
+
+        applyStyle(root, tv);
+        tv.setText(sb.toString());
+        boolean visible = visibleWanted && sb.length() > 0;
+        root.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        root.requestLayout();
     }
 
     private String batteryText() {
