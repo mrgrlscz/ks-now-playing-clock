@@ -4,6 +4,7 @@ package io.github.mrgrlscz.nowplayingclock;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.BatteryManager;
 import android.os.Handler;
@@ -41,13 +42,15 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private volatile String dateFormat = "Short";
     private volatile boolean showBattery = true;
     private volatile boolean floating = false;
+    private volatile int textColor = 0xFFFFFFFF;
+    private volatile int topOffset = 2;
     private volatile int sizeNoLyrics = 48;
     private volatile int sizeLyrics = 16;
 
     // Now Playing detection
     private volatile boolean npAppearance = false;
     private volatile boolean npNavigation = false;
-    private volatile boolean lyricsShown = false;
+    private volatile boolean smallText = false;
 
     // Should the bar be visible right now? (the overlay itself stays in place)
     private volatile boolean visibleWanted = true;
@@ -57,6 +60,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
 
     // Used on the Android main thread only.
     private LinearLayout rootView;
+    private LinearLayout chipView;
     private TextView textView;
     private Drawable cardBg;
     private Context appContext;
@@ -161,21 +165,23 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private void applyState(String source, Map<?, ?> data) {
         if ("navigation".equals(source)) {
             npNavigation = "now_playing".equals(data.get("view"));
-            lyricsShown = npNavigation && "lyrics".equals(data.get("nowPlayingPanel"));
+            Object panel = data.get("nowPlayingPanel");
+            smallText = npNavigation
+                    && ("lyrics".equals(panel) || "queue".equals(panel));
         } else {
             npAppearance = Boolean.TRUE.equals(data.get("nowPlaying"));
         }
     }
 
-    private int readSize(Object value, int fallback) {
+    private int readInt(Object value, int min, int max, int fallback) {
         if (value instanceof Number) {
-            return Math.max(12, Math.min(72, ((Number) value).intValue()));
+            return Math.max(min, Math.min(max, ((Number) value).intValue()));
         }
         return fallback;
     }
 
     private int currentSize() {
-        return lyricsShown ? sizeLyrics : sizeNoLyrics;
+        return smallText ? sizeLyrics : sizeNoLyrics;
     }
 
     private void applySettings(Map<String, Object> settings) {
@@ -187,8 +193,14 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         dateFormat = String.valueOf(settings.get("dateFormat"));
         showBattery = !Boolean.FALSE.equals(settings.get("showBattery"));
         floating = Boolean.TRUE.equals(settings.get("floatingText"));
-        sizeNoLyrics = readSize(settings.get("sizeNoLyrics"), 48);
-        sizeLyrics = readSize(settings.get("sizeLyrics"), 16);
+        try {
+            textColor = Color.parseColor(String.valueOf(settings.get("textColor")));
+        } catch (Throwable t) {
+            textColor = 0xFFFFFFFF;
+        }
+        topOffset = readInt(settings.get("topOffset"), 0, 48, 2);
+        sizeNoLyrics = readInt(settings.get("sizeNoLyrics"), 12, 72, 48);
+        sizeLyrics = readInt(settings.get("sizeLyrics"), 12, 72, 16);
     }
 
     private synchronized void refresh() {
@@ -204,20 +216,29 @@ public class NowPlayingClockPlugin implements KioskPlugin {
 
     private void showBar(PluginHost h) {
         h.showOverlay(KEY,
-                OverlaySpec.at(OverlaySpec.TOP).inset(8).onTop(true).touchable(false),
+                OverlaySpec.at(OverlaySpec.TOP).inset(0).onTop(true).touchable(false),
                 new OverlayFactory() {
                     @Override
                     public View create(Context context, KsTheme theme) {
-                        LinearLayout row = new LinearLayout(context);
-                        row.setOrientation(LinearLayout.HORIZONTAL);
-                        row.setGravity(Gravity.CENTER);
+                        // The outer layout is transparent and only holds the distance from the top.
+                        LinearLayout outer = new LinearLayout(context);
+                        outer.setOrientation(LinearLayout.VERTICAL);
+                        outer.setGravity(Gravity.CENTER_HORIZONTAL);
+
+                        LinearLayout chip = new LinearLayout(context);
+                        chip.setOrientation(LinearLayout.HORIZONTAL);
+                        chip.setGravity(Gravity.CENTER);
 
                         TextView tv = new TextView(context);
                         theme.styleText(tv, currentSize(), 500, "onSurface");
-                        row.addView(tv);
+                        chip.addView(tv);
+                        outer.addView(chip, new LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT));
 
                         cardBg = theme.card();
-                        rootView = row;
+                        rootView = outer;
+                        chipView = chip;
                         textView = tv;
                         appContext = context.getApplicationContext();
 
@@ -230,7 +251,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
 
                         main.removeCallbacks(tick);
                         main.postDelayed(tick, 1000);
-                        return row;
+                        return outer;
                     }
 
                     @Override
@@ -238,6 +259,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
                         if (view == rootView) {
                             main.removeCallbacks(tick);
                             rootView = null;
+                            chipView = null;
                             textView = null;
                         }
                     }
@@ -250,15 +272,17 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         return Math.round(value * density);
     }
 
-    private void applyStyle(LinearLayout root, TextView tv) {
+    private void applyStyle(LinearLayout outer, LinearLayout chip, TextView tv) {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, currentSize());
+        tv.setTextColor(textColor);
+        outer.setPadding(0, dp(topOffset), 0, 0);
         if (floating) {
-            root.setBackground(null);
-            root.setPadding(dp(4), dp(2), dp(4), dp(2));
+            chip.setBackground(null);
+            chip.setPadding(dp(4), dp(2), dp(4), dp(2));
             tv.setShadowLayer(dp(3), 0f, dp(1), 0xB3000000);
         } else {
-            root.setBackground(cardBg);
-            root.setPadding(dp(20), dp(8), dp(20), dp(8));
+            chip.setBackground(cardBg);
+            chip.setPadding(dp(20), dp(8), dp(20), dp(8));
             tv.setShadowLayer(0f, 0f, 0f, 0);
         }
     }
@@ -277,9 +301,10 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     }
 
     private void update() {
-        LinearLayout root = rootView;
+        LinearLayout outer = rootView;
+        LinearLayout chip = chipView;
         TextView tv = textView;
-        if (root == null || tv == null) return;
+        if (outer == null || chip == null || tv == null) return;
 
         Date now = new Date();
         StringBuilder sb = new StringBuilder();
@@ -299,11 +324,11 @@ public class NowPlayingClockPlugin implements KioskPlugin {
             }
         }
 
-        applyStyle(root, tv);
+        applyStyle(outer, chip, tv);
         tv.setText(sb.toString());
         boolean visible = visibleWanted && sb.length() > 0;
-        root.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
-        root.requestLayout();
+        outer.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        outer.requestLayout();
     }
 
     private String batteryText() {
