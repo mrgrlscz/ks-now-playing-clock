@@ -11,7 +11,7 @@ A [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) plugin that sho
 - Draws one line of text at the top of the screen: date, time and battery level, in a single font, size and color.
 - Can be shown only while full-screen Now Playing is on screen, or all the time.
 - Two looks: a rounded chip with a background, or floating text with a light shadow and no background.
-- Switches to a smaller text size by itself while Now Playing shows the lyrics beside or under the cover.
+- Switches to a smaller text size by itself while Now Playing shows the lyrics or the queue.
 - Touches go straight through the bar, so it never gets in the way.
 
 ## Requirements
@@ -29,13 +29,15 @@ Kiosk Satellite 2026.12.16 or newer.
 | Date | Date format | Short | Short (Sat 12 Dec), Long (Saturday 12 December), Long with year, Numeric (12/12/2026) or Numeric short (12/12). Day and month names follow the device language. |
 | Battery | Show battery level | On | Show the battery level after the time, with "(charging)" while plugged in. |
 | Style | Floating text | Off | Remove the background. The text floats over the screen with a light shadow. |
-| Text size | Text size without lyrics | 48 sp | Text size when Now Playing shows no lyrics. |
-| Text size | Text size with lyrics | 16 sp | Text size while the lyrics show beside or under the cover. |
+| Style | Text color | White | Color of the date, time and battery text. |
+| Style | Distance from the top | 2 dp | Space between the top edge of the screen and the bar. |
+| Text size | Text size without lyrics | 48 sp | Text size when Now Playing shows neither the lyrics nor the queue. |
+| Text size | Text size with lyrics or queue | 16 sp | Text size while the lyrics or the queue show. |
 
 ## Permissions and privacy
 
 - `overlay`: draws the bar over the dashboard and Now Playing.
-- `host.read`: reads whether Now Playing and its lyrics are on screen.
+- `host.read`: reads whether Now Playing is on screen and whether it shows the lyrics or the queue.
 
 The plugin makes no network requests and sends no data anywhere. It reads the battery level from Android and the time from the device clock. It does not store anything.
 
