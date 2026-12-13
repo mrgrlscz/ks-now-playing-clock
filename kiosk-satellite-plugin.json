@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "now-playing-clock",
   "name": "Now Playing Clock",
-  "version": "1.3.0",
+  "version": "1.5.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
-  "minAppVersion": "2026.11.14",
-  "entryClass": "me.jxl.kiosk.plugins.nowplayingclock.NowPlayingClockPlugin",
+  "minAppVersion": "2026.12.16",
+  "entryClass": "io.github.mrgrlscz.nowplayingclock.NowPlayingClockPlugin",
   "description": "Shows the date, time and battery level at the top of the screen, centered, over full-screen Now Playing.",
   "author": "mrgrlscz",
   "license": "Apache-2.0",
@@ -92,14 +92,6 @@
       "description": "Remove the background: the text floats over the screen with a light shadow to stay readable."
     },
     {
-      "key": "lyricsEnabled",
-      "type": "boolean",
-      "title": "Lyrics enabled in Kiosk Satellite",
-      "default": false,
-      "group": "Text size",
-      "description": "Keep this in line with Enable lyrics in Kiosk Satellite (Settings > Media Player > Lyrics). Kiosk Satellite does not tell plugins about that setting yet. It picks which of the two sizes below is used."
-    },
-    {
       "key": "sizeNoLyrics",
       "type": "number",
       "title": "Text size without lyrics",
@@ -109,7 +101,7 @@
       "step": 2,
       "unit": "sp",
       "group": "Text size",
-      "description": "Text size when lyrics are off."
+      "description": "Text size when Now Playing shows no lyrics."
     },
     {
       "key": "sizeLyrics",
@@ -121,7 +113,7 @@
       "step": 2,
       "unit": "sp",
       "group": "Text size",
-      "description": "Text size when lyrics are on."
+      "description": "Text size while lyrics show beside or under the cover. Kiosk Satellite tells the plugin when that is the case, so the size switches by itself."
     }
   ]
 }
