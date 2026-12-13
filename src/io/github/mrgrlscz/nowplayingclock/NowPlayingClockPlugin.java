@@ -27,10 +27,14 @@ import me.jxl.kiosk.plugins.OverlayFactory;
 import me.jxl.kiosk.plugins.OverlaySpec;
 import me.jxl.kiosk.plugins.PluginHost;
 
-/** Shows the date, time and battery level at the top of the screen, centered. */
+/** Shows the time, date and battery level at the top of the screen, centered. */
 public class NowPlayingClockPlugin implements KioskPlugin {
     private static final String KEY = "bar";
     private static final String SEP = "  \u00b7  ";
+
+    // Distance from the top edge of the screen, in dp.
+    private static final int TOP_OFFSET_LARGE = 0;
+    private static final int TOP_OFFSET_SMALL = 4;
 
     private volatile PluginHost host;
 
@@ -43,8 +47,6 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private volatile boolean showBattery = true;
     private volatile boolean floating = false;
     private volatile int textColor = 0xFFFFFFFF;
-    private volatile int topOffsetLarge = 0;
-    private volatile int topOffsetSmall = 4;
     private volatile int sizeNoLyrics = 48;
     private volatile int sizeLyrics = 16;
 
@@ -199,8 +201,6 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         } catch (Throwable t) {
             textColor = 0xFFFFFFFF;
         }
-        topOffsetLarge = readInt(settings.get("topOffsetLarge"), 0, 48, 0);
-        topOffsetSmall = readInt(settings.get("topOffsetSmall"), 0, 48, 4);
         sizeNoLyrics = readInt(settings.get("sizeNoLyrics"), 12, 72, 48);
         sizeLyrics = readInt(settings.get("sizeLyrics"), 12, 72, 16);
     }
@@ -280,7 +280,7 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         tv.setTextColor(textColor);
         // Large text reserves extra space above the letters: drop it so the text can sit higher.
         tv.setIncludeFontPadding(small);
-        outer.setPadding(0, dp(small ? topOffsetSmall : topOffsetLarge), 0, 0);
+        outer.setPadding(0, dp(small ? TOP_OFFSET_SMALL : TOP_OFFSET_LARGE), 0, 0);
         if (floating) {
             chip.setBackground(null);
             chip.setPadding(dp(4), 0, dp(4), 0);
@@ -313,13 +313,13 @@ public class NowPlayingClockPlugin implements KioskPlugin {
 
         Date now = new Date();
         StringBuilder sb = new StringBuilder();
-        if (showDate) {
-            sb.append(new SimpleDateFormat(datePattern(), Locale.getDefault()).format(now));
-        }
         if (showTime) {
-            appendSep(sb);
             String pattern = use24h ? "HH:mm" : "h:mm a";
             sb.append(new SimpleDateFormat(pattern, Locale.getDefault()).format(now));
+        }
+        if (showDate) {
+            appendSep(sb);
+            sb.append(new SimpleDateFormat(datePattern(), Locale.getDefault()).format(now));
         }
         if (showBattery) {
             String b = batteryText();
