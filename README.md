@@ -1,6 +1,6 @@
 # Now Playing Clock
 
-A [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) plugin that shows the date, the time and the battery level at the top of the screen, centered, over full-screen Now Playing.
+A [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) plugin that shows the time, the date and the battery level at the top of the screen, centered, over full-screen Now Playing.
 
 <p align="center">
   <img src="assets/icon.png" alt="Now Playing Clock icon" width="128">
@@ -8,7 +8,7 @@ A [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) plugin that sho
 
 ## What it does
 
-- Draws one line of text at the top of the screen: date, time and battery level, in a single font, size and color.
+- Draws one line of text at the top of the screen: time, date and battery level, in a single font, size and color.
 - Can be shown only while full-screen Now Playing is on screen, or all the time.
 - Two looks: a rounded chip with a background, or floating text with a light shadow and no background.
 - Switches to a smaller text size by itself while Now Playing shows the lyrics or the queue.
@@ -25,12 +25,11 @@ Kiosk Satellite 2026.12.16 or newer.
 | Display | Show the bar | Only during Now Playing | Show the bar only during Now Playing, or always. |
 | Time | Show time | On | Show the time. |
 | Time | 24-hour format | On | Turn off for a 12-hour clock with AM/PM. |
-| Date | Show date | Off | Show the date before the time. |
+| Date | Show date | Off | Show the date after the time. |
 | Date | Date format | Short | Short (Sat 12 Dec), Long (Saturday 12 December), Long with year, Numeric (12/12/2026) or Numeric short (12/12). Day and month names follow the device language. |
-| Battery | Show battery level | On | Show the battery level after the time, with "(charging)" while plugged in. |
+| Battery | Show battery level | On | Show the battery level at the end of the bar, with "(charging)" while plugged in. |
 | Style | Floating text | Off | Remove the background. The text floats over the screen with a light shadow. |
-| Style | Text color | White | Color of the date, time and battery text. |
-| Style | Distance from the top | 2 dp | Space between the top edge of the screen and the bar. |
+| Style | Text color | White | Color of the time, date and battery text. |
 | Text size | Text size without lyrics | 48 sp | Text size when Now Playing shows neither the lyrics nor the queue. |
 | Text size | Text size with lyrics or queue | 16 sp | Text size while the lyrics or the queue show. |
 
