@@ -43,7 +43,8 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     private volatile boolean showBattery = true;
     private volatile boolean floating = false;
     private volatile int textColor = 0xFFFFFFFF;
-    private volatile int topOffset = 2;
+    private volatile int topOffsetLarge = 0;
+    private volatile int topOffsetSmall = 4;
     private volatile int sizeNoLyrics = 48;
     private volatile int sizeLyrics = 16;
 
@@ -198,7 +199,8 @@ public class NowPlayingClockPlugin implements KioskPlugin {
         } catch (Throwable t) {
             textColor = 0xFFFFFFFF;
         }
-        topOffset = readInt(settings.get("topOffset"), 0, 48, 2);
+        topOffsetLarge = readInt(settings.get("topOffsetLarge"), 0, 48, 0);
+        topOffsetSmall = readInt(settings.get("topOffsetSmall"), 0, 48, 4);
         sizeNoLyrics = readInt(settings.get("sizeNoLyrics"), 12, 72, 48);
         sizeLyrics = readInt(settings.get("sizeLyrics"), 12, 72, 16);
     }
@@ -273,16 +275,19 @@ public class NowPlayingClockPlugin implements KioskPlugin {
     }
 
     private void applyStyle(LinearLayout outer, LinearLayout chip, TextView tv) {
+        boolean small = smallText;
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, currentSize());
         tv.setTextColor(textColor);
-        outer.setPadding(0, dp(topOffset), 0, 0);
+        // Large text reserves extra space above the letters: drop it so the text can sit higher.
+        tv.setIncludeFontPadding(small);
+        outer.setPadding(0, dp(small ? topOffsetSmall : topOffsetLarge), 0, 0);
         if (floating) {
             chip.setBackground(null);
-            chip.setPadding(dp(4), dp(2), dp(4), dp(2));
+            chip.setPadding(dp(4), 0, dp(4), 0);
             tv.setShadowLayer(dp(3), 0f, dp(1), 0xB3000000);
         } else {
             chip.setBackground(cardBg);
-            chip.setPadding(dp(20), dp(8), dp(20), dp(8));
+            chip.setPadding(dp(20), 0, dp(20), 0);
             tv.setShadowLayer(0f, 0f, 0f, 0);
         }
     }
