@@ -11,11 +11,12 @@ A [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) plugin that sho
 - Draws one line of text at the top of the screen: date, time and battery level, in a single font, size and color.
 - Can be shown only while full-screen Now Playing is on screen, or all the time.
 - Two looks: a rounded chip with a background, or floating text with a light shadow and no background.
+- Switches to a smaller text size by itself while Now Playing shows the lyrics beside or under the cover.
 - Touches go straight through the bar, so it never gets in the way.
 
 ## Requirements
 
-Kiosk Satellite 2026.11.14 or newer.
+Kiosk Satellite 2026.12.16 or newer.
 
 ## Settings
 
@@ -28,18 +29,13 @@ Kiosk Satellite 2026.11.14 or newer.
 | Date | Date format | Short | Short (Sat 12 Dec), Long (Saturday 12 December), Long with year, Numeric (12/12/2026) or Numeric short (12/12). Day and month names follow the device language. |
 | Battery | Show battery level | On | Show the battery level after the time, with "(charging)" while plugged in. |
 | Style | Floating text | Off | Remove the background. The text floats over the screen with a light shadow. |
-| Text size | Lyrics enabled in Kiosk Satellite | Off | Picks which of the two sizes below is used. |
-| Text size | Text size without lyrics | 48 sp | Text size when lyrics are off. |
-| Text size | Text size with lyrics | 16 sp | Text size when lyrics are on. |
-
-### About the lyrics setting
-
-Kiosk Satellite does not tell plugins whether **Enable lyrics** is turned on. Keep **Lyrics enabled in Kiosk Satellite** in line with it by hand (Settings > Media Player > Lyrics in Kiosk Satellite). The small size is meant for when lyrics take up most of the screen.
+| Text size | Text size without lyrics | 48 sp | Text size when Now Playing shows no lyrics. |
+| Text size | Text size with lyrics | 16 sp | Text size while the lyrics show beside or under the cover. |
 
 ## Permissions and privacy
 
 - `overlay`: draws the bar over the dashboard and Now Playing.
-- `host.read`: reads whether Now Playing is on screen.
+- `host.read`: reads whether Now Playing and its lyrics are on screen.
 
 The plugin makes no network requests and sends no data anywhere. It reads the battery level from Android and the time from the device clock. It does not store anything.
 
