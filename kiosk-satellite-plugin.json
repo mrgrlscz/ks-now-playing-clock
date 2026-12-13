@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "now-playing-clock",
   "name": "Now Playing Clock",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.16",
@@ -92,6 +92,26 @@
       "description": "Remove the background: the text floats over the screen with a light shadow to stay readable."
     },
     {
+      "key": "textColor",
+      "type": "color",
+      "title": "Text color",
+      "default": "#FFFFFF",
+      "group": "Style",
+      "description": "Color of the date, time and battery text. White by default."
+    },
+    {
+      "key": "topOffset",
+      "type": "number",
+      "title": "Distance from the top",
+      "default": 2,
+      "min": 0,
+      "max": 48,
+      "step": 1,
+      "unit": "dp",
+      "group": "Style",
+      "description": "Space between the top edge of the screen and the bar."
+    },
+    {
       "key": "sizeNoLyrics",
       "type": "number",
       "title": "Text size without lyrics",
@@ -101,19 +121,19 @@
       "step": 2,
       "unit": "sp",
       "group": "Text size",
-      "description": "Text size when Now Playing shows no lyrics."
+      "description": "Text size when Now Playing shows neither the lyrics nor the queue."
     },
     {
       "key": "sizeLyrics",
       "type": "number",
-      "title": "Text size with lyrics",
+      "title": "Text size with lyrics or queue",
       "default": 16,
       "min": 12,
       "max": 72,
       "step": 2,
       "unit": "sp",
       "group": "Text size",
-      "description": "Text size while lyrics show beside or under the cover. Kiosk Satellite tells the plugin when that is the case, so the size switches by itself."
+      "description": "Text size while the lyrics or the queue show. Kiosk Satellite tells the plugin when that is the case, so the size switches by itself."
     }
   ]
 }
