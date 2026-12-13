@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "id": "now-playing-clock",
   "name": "Now Playing Clock",
-  "version": "1.6.0",
+  "version": "1.6.2",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.16",
   "entryClass": "io.github.mrgrlscz.nowplayingclock.NowPlayingClockPlugin",
-  "description": "Shows the date, time and battery level at the top of the screen, centered, over full-screen Now Playing.",
+  "description": "Shows the time, date and battery level at the top of the screen, centered, over full-screen Now Playing.",
   "author": "mrgrlscz",
   "license": "Apache-2.0",
   "icon": "icon.png",
@@ -26,7 +26,7 @@
         "Always"
       ],
       "group": "Display",
-      "description": "When the date, time and battery bar is visible."
+      "description": "When the time, date and battery bar is visible."
     },
     {
       "key": "showTime",
@@ -54,7 +54,7 @@
       "title": "Show date",
       "default": false,
       "group": "Date",
-      "description": "Show the date before the time."
+      "description": "Show the date after the time."
     },
     {
       "key": "dateFormat",
@@ -81,7 +81,7 @@
       "title": "Show battery level",
       "default": true,
       "group": "Battery",
-      "description": "Show the battery level after the time."
+      "description": "Show the battery level at the end of the bar."
     },
     {
       "key": "floatingText",
@@ -97,19 +97,7 @@
       "title": "Text color",
       "default": "#FFFFFF",
       "group": "Style",
-      "description": "Color of the date, time and battery text. White by default."
-    },
-    {
-      "key": "topOffset",
-      "type": "number",
-      "title": "Distance from the top",
-      "default": 2,
-      "min": 0,
-      "max": 48,
-      "step": 1,
-      "unit": "dp",
-      "group": "Style",
-      "description": "Space between the top edge of the screen and the bar."
+      "description": "Color of the time, date and battery text. White by default."
     },
     {
       "key": "sizeNoLyrics",
